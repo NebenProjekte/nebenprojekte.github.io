@@ -27,7 +27,9 @@ function kurz(res) {
   sammle(p.actions, '');
   // Begleiter und Daemonen zaehlen zum Schaden des Spielers; ihr Schaden wird unter ihrem Namen gefuehrt.
   for (const t of p.pets || []) sammle(t.actions, t.name || 'Begleiter');
-  return { n, sum: d.avg * n, sumSq: (d.aggregatorData && d.aggregatorData.sumSq) || 0, dauer: res.avgIterationDuration || 0, act };
+  // Bedrohung und erlittener Schaden (fuer Tanks), als Summe ueber die Kaempfe
+  const tps = ((p.threat && p.threat.avg) || 0) * n, dtps = ((p.dtps && p.dtps.avg) || 0) * n;
+  return { n, sum: d.avg * n, sumSq: (d.aggregatorData && d.aggregatorData.sumSq) || 0, dauer: res.avgIterationDuration || 0, act, tps, dtps };
 }
 self.onmessage = async ev => {
   const m = ev.data;

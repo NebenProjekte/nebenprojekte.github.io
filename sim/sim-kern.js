@@ -58,7 +58,17 @@
       if (st.pts[2][10] > 0 || p[2] >= 31) return 'destro';                     // Feuersbrunst
       return 'smruin';
     }
-    if (kl === 'paladin') return st.pts[K.hsT[0]][K.hsT[1]] > 0 ? 'hs' : 'uw';   // Talent "Heiliger Schock"
+    if (kl === 'paladin') {
+      if (p[1] > p[0] && p[1] > p[2]) return 'prot';                             // die meisten Punkte in Schutz
+      return st.pts[K.hsT[0]][K.hsT[1]] > 0 ? 'hs' : 'uw';                       // Talent "Heiliger Schock"
+    }
+    if (kl === 'priest') return 'schatten';
+    if (kl === 'druid') return p[0] > p[1] ? 'bal' : 'cat';                       // Baer nur ueber Vorlage oder Auswahl
+    if (kl === 'rogue') {
+      const w = items[st.gear[14][0]];                                            // Meucheln braucht einen Dolch; Verstuemmeln und Blutsturz gehen vor
+      return (w && w.w === 2 && !(st.pts[K.mutT[0]][K.mutT[1]] > 0) && !(st.pts[K.hemT[0]][K.hemT[1]] > 0)) ? 'bs' : 'std';
+    }
+    if (kl === 'warrior' && p[2] > p[0] && p[2] > p[1]) return 'prot';
     if (kl === 'shaman') return p[1] > p[0] ? 'enh' : 'ele';                      // mehr Punkte in Verstaerkung als in Elementar
     const mh = items[st.gear[14][0]];
     const zweihand = mh && mh.h === 4;
@@ -79,7 +89,7 @@
 
   function anfrage(SD, st, iter, seed) {
     const K = SD.classes[st.kl], I = SD.items;
-    const eq = { items: st.gear.map(([id, en]) => id ? (st.ench && en ? { id, enchant: en } : { id }) : {}) };
+    const eq = { items: st.gear.map(([id, en, suf]) => { if (!id) return {}; const o = { id }; if (st.ench && en) o.enchant = en; if (suf) o.randomSuffix = suf; return o; }) };   // suf = Zufallsverzauberung eines Vorlagen-Teils
     const R = K.rot[rotation(K, st.kl, st, I)];
     let cons = {};
     if (st.cons) {
@@ -93,7 +103,7 @@
         if (ohWaffe) cons.ohImbueId = stein(oh); else delete cons.ohImbueId;
       } else {
         if (!mh) { delete cons.mhImbueId; delete cons.mhWeaponImbueId; }
-        if (!ohWaffe) delete cons.ohImbueId;
+        if (!ohWaffe) { delete cons.ohImbueId; delete cons.ohWeaponImbueId; }
       }
     }
     const U = R.b || K;
@@ -101,12 +111,16 @@
       equipment: eq, consumables: cons, buffs: st.buffs ? U.buffs : {},
       talentsString: alsText(st.pts), rotation: R.a
     });
-    spieler[R.s || K.spec] = { options: { classOptions: optionen(K, st, R) } };
+    if (R.s && R.s !== K.spec) delete spieler[K.spec];                            // nur eine Spezialisierung je Spieler
+    // so = fertige Einstellungen der Spezialisierung (Druide: nicht unter classOptions)
+    spieler[R.s || K.spec] = { options: R.so ? Object.assign({}, R.so) : { classOptions: optionen(K, st, R) } };
     const bonus = new Array(40).fill(0); let hat = false;
     for (const [, , idx, faktor] of K.bonus) { const v = +(st.bonus && st.bonus[idx]) || 0; if (v) { bonus[idx] = v * (faktor || 1); hat = true; } }
     if (hat) spieler.bonusStats = { stats: bonus };
+    const raid = { parties: [{ players: [spieler], buffs: st.buffs ? U.party : {} }], buffs: st.buffs ? U.raid : {}, debuffs: st.buffs ? U.debuffs : {} };
+    if (R.tank) raid.tanks = [{ type: 'Player', index: 0 }];                      // der Boss schlaegt auf den Spieler
     return {
-      raid: { parties: [{ players: [spieler], buffs: st.buffs ? U.party : {} }], buffs: st.buffs ? U.raid : {}, debuffs: st.buffs ? U.debuffs : {} },
+      raid,
       encounter: { duration: st.dauer || 180, durationVariation: 5, executeProportion20: 0.2, executeProportion35: 0.35, targets: [ZIEL] },
       simOptions: { iterations: iter, randomSeed: seed }, type: 'SimTypeIndividual'
     };

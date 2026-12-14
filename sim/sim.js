@@ -8,8 +8,9 @@
   const VERSION = SD.engineRev;
   const SLOTS = [['Kopf', 1], ['Hals', 2], ['Schultern', 3], ['Rücken', 4], ['Brust', 5], ['Handgelenke', 6], ['Hände', 7], ['Taille', 8], ['Beine', 9], ['Füße', 10], ['Ring 1', 11], ['Ring 2', 11], ['Schmuck 1', 12], ['Schmuck 2', 12], ['Waffenhand', 13], ['Schildhand', 13], ['Distanz', 14]];
   const QF = { 1: '#d8d8d8', 2: '#3ddc5a', 3: '#3a9bff', 4: '#c77dff', 5: '#ff9a2e' };
-  const DATEI_V = '3';      // Stand von sim-worker.js (der Rechenkern selbst haengt an VERSION)
+  const DATEI_V = '4';      // Stand von sim-worker.js (der Rechenkern selbst haengt an VERSION)
   const TIERE = { hawk: 'Falken' };
+  const OHNE_NACHBRENNEN = { paladin: 1, rogue: 1, priest: 1, druid: 1 };   // dort kennzeichnet die Nummer 1 keinen Nachbrenn-Schaden
 
   let st = null;            // aktueller Stand (Klasse, Talente, Ausruestung …)
   let minusModus = false;
@@ -18,7 +19,7 @@
 
   /* ---------- Stand <-> Adresse ---------- */
   function alsHash() {
-    const p = ['k=' + st.kl, 't=' + FQK.alsText(st.pts), 'g=' + st.gear.map(x => x[0] ? (x[1] ? x[0] + '.' + x[1] : x[0]) : '').join(',')];
+    const p = ['k=' + st.kl, 't=' + FQK.alsText(st.pts), 'g=' + st.gear.map(x => x[0] ? (x[2] ? x[0] + '.' + (x[1] || 0) + '.' + x[2] : x[1] ? x[0] + '.' + x[1] : x[0]) : '').join(',')];
     if (st.rot !== 'auto') p.push('r=' + st.rot);
     if (st.dauer !== 180) p.push('d=' + st.dauer);
     const sch = (st.buffs ? 1 : 0) + (st.cons ? 2 : 0) + (st.ench ? 4 : 0); if (sch !== 7) p.push('s=' + sch);
@@ -32,7 +33,7 @@
     if (!SD.classes[q.k]) return null;
     const s = FQK.start(SD, q.k), K = SD.classes[q.k];
     if (q.t != null) { const pts = FQK.ausText(K, q.t); if (FQK.gueltig(K, pts)) s.pts = pts; }
-    if (q.g) { const g = q.g.split(','); if (g.length === 17) s.gear = g.map(x => { const [a, b] = x.split('.'); const id = +a || 0; return SD.items[id] ? [id, +b || 0] : [0, 0]; }); }
+    if (q.g) { const g = q.g.split(','); if (g.length === 17) s.gear = g.map(x => { const [a, b, c] = x.split('.'); const id = +a || 0; return SD.items[id] ? (+c ? [id, +b || 0, +c] : [id, +b || 0]) : [0, 0]; }); }
     if (q.r && K.rot[q.r]) s.rot = q.r;
     if (q.d) s.dauer = Math.max(30, Math.min(600, +q.d || 180));
     if (q.s != null) { const n = +q.s; s.buffs = !!(n & 1); s.cons = !!(n & 2); s.ench = !!(n & 4); }
@@ -116,7 +117,7 @@
       if (m.typ === 'werte') { lauf.werte = m.err ? false : m; zeigeWerte(); }
       else if (m.err) { lauf.err = m.err; zeigeErgebnis(); }
       else {
-        lauf.n += m.n; lauf.sum += m.sum; lauf.sumSq += m.sumSq; lauf.dauer = m.dauer;
+        lauf.n += m.n; lauf.sum += m.sum; lauf.sumSq += m.sumSq; lauf.dauer = m.dauer; lauf.tps = (lauf.tps || 0) + (m.tps || 0); lauf.dtps = (lauf.dtps || 0) + (m.dtps || 0);
         for (const x of m.act) { const k = x.tier ? 'tier|' + x.tier : schluessel(x.id); const e = lauf.act.get(k); if (e) e.dmg += x.dmg; else lauf.act.set(k, { id: x.id, dmg: x.dmg, tier: x.tier || '' }); }
         if (lauf.n >= lauf.ziel && !lauf.fertig) { lauf.fertig = true; }
         zeigeErgebnis();
@@ -140,7 +141,7 @@
       let n = SD.sp[id.spellId]; if (!n) return null;
       if (id.spellId === 1680) n += id.tag === 15 ? ' (Schildhand)' : '';
       else if (st.kl === 'shaman') n += id.tag === 6 ? ' (Überladung)' : '';
-      else if (id.tag === 1) n += ' (Nachbrennen)';
+      else if (id.tag === 1 && !OHNE_NACHBRENNEN[st.kl]) n += ' (Nachbrennen)';
       return n;
     }
     if (id.itemId) return (SD.items[id.itemId] && SD.items[id.itemId].n) || SD.itn[id.itemId] || null;
@@ -190,7 +191,9 @@
     } else { dl.hidden = true; fix.textContent = zahl(d) + ' DPS'; fix.className = 'sim-fix'; }
     if (lauf.fertig && !lauf.imVerlauf) { merkeVerlauf(); }
     zeigeAufteilung(); zeigeVerlauf();
-    $('#sim-rot').textContent = K.rot[FQK.rotation(K, st.kl, st, SD.items)].n;
+    const R = K.rot[FQK.rotation(K, st.kl, st, SD.items)];
+    // Tanks: der Boss schlaegt auf dich – Bedrohung und erlittener Schaden stehen dabei.
+    $('#sim-rot').textContent = R.n + (R.tank && lauf.n ? ' · Bedrohung ' + zahl(lauf.tps / lauf.n) + ' pro Sek. · du erleidest ' + zahl(lauf.dtps / lauf.n) + ' Schaden pro Sek.' : '');
   }
   function zeigeAufteilung() {
     const box = $('#sim-auf'); if (!lauf || !lauf.n) return;
@@ -346,7 +349,7 @@
       if (slot === 15 && zweihand) { k.disabled = true; tx.append(el('b', 'leer', 'frei – Zweihandwaffe angelegt')); k.append(bild(null), tx); box.append(k); return; }
       const nm = el('b', e ? '' : 'leer', e ? e.n : 'leer – antippen zum Auswählen'); if (e) nm.style.color = QF[e.q] || '';
       tx.append(nm);
-      if (e) { const z = itemZeile(e); const vz = st.ench && en && SD.ench[en] ? 'Verzauberung' : ''; tx.append(el('i', '', [z, vz].filter(Boolean).join(' · '))); }
+      if (e) { const z = itemZeile(e); const vz = [st.gear[slot][2] ? 'mit Zufallsverzauberung' : '', st.ench && en && SD.ench[en] ? 'Verzauberung' : ''].filter(Boolean).join(' · '); tx.append(el('i', '', [z, vz].filter(Boolean).join(' · '))); }
       k.append(bild(e), tx); box.append(k);
     });
   }
@@ -386,7 +389,7 @@
     const K = SD.classes[st.kl];
     const kb = $('#sim-klassen'); kb.textContent = '';
     for (const [id, c] of Object.entries(SD.classes)) { const b = el('button', 'sim-kl' + (id === st.kl ? ' an' : ''), c.name); b.type = 'button'; b.dataset.kl = id; b.style.setProperty('--k', c.farbe); kb.append(b); }
-    kb.append(el('span', 'sim-bald', 'Weitere Klassen folgen'));
+    kb.append(el('span', 'sim-bald', 'Heiler folgen'));
     const fuelle = (sel, liste, wert, leerText) => { sel.textContent = ''; if (leerText) { const o = el('option', '', leerText); o.value = ''; sel.append(o); } for (const [v, t] of liste) { const o = el('option', '', t); o.value = v; sel.append(o); } sel.value = wert; };
     fuelle($('#sim-build'), K.builds.map(b => [b.id, b.n]), st.build || '', 'Eigene Verteilung');
     fuelle($('#sim-gset'), Object.entries(K.gear).map(([k, g]) => [k, g.n]), st.gearSet || '', 'Eigene Auswahl');
