@@ -2,9 +2,9 @@
 <html lang="de" data-route="dps-simulator"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DPS-Simulator für WoW Forever: Talente und Ausrüstung live berechnen | Forever Questlog</title>
 <meta name="google-adsense-account" content="ca-pub-1079255057051806">
-<meta name="description" content="DPS-Simulator für WoW Forever auf Deutsch: Talentbaum anklicken, Ausrüstung wählen und sofort sehen, wie viel Schaden du an einem Schlachtzugsboss machst. Für Magier und Krieger.">
+<meta name="description" content="DPS-Simulator für WoW Forever auf Deutsch: Talentbaum anklicken, Ausrüstung wählen und sofort sehen, wie viel Schaden du an einem Schlachtzugsboss machst. Für Magier, Krieger, Jäger, Hexenmeister, Paladin und Schamane.">
 <link rel="canonical" href="https://foreverquestlog.de/dps-simulator.html">
-<meta property="og:title" content="DPS-Simulator für WoW Forever: Talente und Ausrüstung live berechnen | Forever Questlog"><meta property="og:description" content="DPS-Simulator für WoW Forever auf Deutsch: Talentbaum anklicken, Ausrüstung wählen und sofort sehen, wie viel Schaden du an einem Schlachtzugsboss machst. Für Magier und Krieger.">
+<meta property="og:title" content="DPS-Simulator für WoW Forever: Talente und Ausrüstung live berechnen | Forever Questlog"><meta property="og:description" content="DPS-Simulator für WoW Forever auf Deutsch: Talentbaum anklicken, Ausrüstung wählen und sofort sehen, wie viel Schaden du an einem Schlachtzugsboss machst. Für Magier, Krieger, Jäger, Hexenmeister, Paladin und Schamane.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://foreverquestlog.de/dps-simulator.html"><meta property="og:image" content="https://foreverquestlog.de/vorschau.jpg">
 <link rel="icon" href="icon.png">
 <script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1079255057051806" crossorigin="anonymous"></script>
@@ -202,6 +202,8 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;backgrou
 .sim-bonus{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:14px}
 .sim-bf{display:grid;gap:4px;font-size:13px;color:var(--mut)}.sim-bf input{width:100%}
 .sim-hinw{padding:0 14px 14px;margin:0;font-size:13px;color:var(--mut)}
+#sim-optk{display:grid;gap:10px}#sim-optk:empty{display:none}#sim-optk .sim-hinw{padding:0;margin:-4px 0 0}
+.sim-opt{grid-template-columns:minmax(0,1fr)}.sim-opt>*,#sim-optk>*{min-width:0}.sim-zeile select{min-width:0;max-width:100%;flex:1 1 170px}.sim-opt .sim-zeile>span:first-child{min-width:132px}
 /* Ergebnis */
 .sim-rechts{position:sticky;top:calc(env(safe-area-inset-top,0px) + 54px);display:grid;gap:12px;min-width:0}
 .sim-erg{border:1px solid #f6e2aa55;border-radius:10px;padding:16px 16px 14px;background:radial-gradient(120% 90% at 50% 0,rgba(232,193,112,.16),transparent 65%),#0d141c;box-shadow:0 0 0 1px #000,0 18px 50px rgba(0,0,0,.55);text-align:center}
@@ -299,6 +301,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;backgrou
 </div>
 <div class="sim-zeile"><span>Kampfdauer</span><input type="range" id="sim-dauer" min="60" max="300" step="30" value="180" aria-label="Kampfdauer"><b id="sim-dauerz">180 Sek.</b></div>
 <div class="sim-zeile"><span>Spielweise</span><select id="sim-rotw" aria-label="Spielweise"></select></div>
+<div id="sim-optk"></div>
 </div>
 </section>
 
@@ -334,12 +337,14 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;backgrou
 <p>Mit „Diesen Stand merken“ hältst du einen Vergleichswert fest. Danach kannst du mehrere Dinge ändern und siehst immer den Unterschied zu diesem Stand. Mit „Link kopieren“ schickst du deine Zusammenstellung an Freunde oder deine Gilde.</p>
 <h3>Wie genau ist das?</h3>
 <p>Der Simulator rechnet nicht mit einer einfachen Formel. Er spielt denselben Bosskampf 3.000-mal Schlag für Schlag durch: jeder Zauber, jeder kritische Treffer, jeder verfehlte Schlag, jede Abklingzeit, Wut und Mana. Aus allen Kämpfen bildet er den Durchschnitt. Deshalb wird die Zahl in den ersten Sekunden noch genauer.</p>
-<p>Der Gegner ist ein Schlachtzugsboss der Stufe 63. Gegen ihn verfehlen Zauber ohne Trefferchance in 17 % der Fälle, Spezialangriffe im Nahkampf in 8 % der Fälle. Mit zwei Einhandwaffen verfehlen die normalen Schläge noch viel öfter. Darum siehst du hier sehr gut, was Trefferchance, kritische Treffer und der Wechsel zwischen zwei Einhandwaffen und einer Zweihandwaffe wirklich bringen.</p>
+<p>Der Gegner ist ein Schlachtzugsboss der Stufe 63. Gegen ihn verfehlen Zauber ohne Trefferchance in 17 % der Fälle, Spezialangriffe im Nahkampf und Schüsse in 8 % der Fälle. Mit zwei Einhandwaffen verfehlen die normalen Schläge noch viel öfter. Darum siehst du hier sehr gut, was Trefferchance, kritische Treffer und der Wechsel zwischen zwei Einhandwaffen und einer Zweihandwaffe wirklich bringen.</p>
+<p>Beim Jäger zählt der Schaden des Begleiters mit, beim Hexenmeister der Schaden des Dämons. Welchen Begleiter oder Dämon du dabeihast, stellst du unter „Kampf und Buffs“ ein. Der Jäger schießt mit den besten herstellbaren Pfeilen und trägt den schnellsten Köcher.</p>
+<p>Beim Paladin rechnet der Simulator die Vergeltung, mit Siegelwechsel oder mit Heiligem Schock. Beim Schamanen rechnet er Elementar und Verstärkung. Wählst du beim Schamanen eine Vorlage der anderen Richtung, wechselt die Ausrüstung gleich mit. Heiler und Tanks rechnet der Simulator nicht.</p>
 <p>Es bleibt eine Simulation. Im echten Kampf musst du laufen, ausweichen und triffst nicht jede Taste perfekt. Die Zahl zeigt, was mit sauberer Spielweise möglich ist. Für den Vergleich zweier Talente oder zweier Teile ist sie genau das Richtige.</p>
 <h3>Woher kommen die Rechenregeln?</h3>
 <p>Der Rechenkern ist <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a>, ein freies Open-Source-Projekt (MIT-Lizenz). Es liest die Zauberwerte direkt aus den Spieldaten von WoW Forever und wird von der Community laufend geprüft. Dort gibt es auch den vollständigen englischen Simulator für alle, die jedes Detail selbst einstellen wollen. Die Seite hier ist die einfache deutsche Version davon. Die <a href="sim/LIZENZEN.txt">Lizenztexte</a> findest du hier.</p>
 <p>Stand der Rechenregeln: <span id="sim-stand"></span>. Nach größeren Hotfixes aktualisiere ich den Simulator. Viele Gegenstände stehen noch mit ihrem englischen Namen in der Liste – die deutschen Namen kommen nach und nach dazu.</p>
-<h3>Passend dazu</h3><p>Die Talentwege von Stufe 10 bis 60 mit Erklärung findest du bei den <a href="./#talente">Talenten</a>, zum Beispiel für den <a href="talent-feuer-magier-pve.html">Feuer-Magier</a> und den <a href="talent-furor-krieger-pve.html">Furor-Krieger</a>. Alle Änderungen von Blizzard stehen bei den <a href="hotfixes.html">Hotfixes</a>.</p>
+<h3>Passend dazu</h3><p>Die Talentwege von Stufe 10 bis 60 mit Erklärung findest du bei den <a href="./#talente">Talenten</a>, zum Beispiel für den <a href="talent-feuer-magier-pve.html">Feuer-Magier</a>, den <a href="talent-furor-krieger-pve.html">Furor-Krieger</a>, den <a href="talent-tierherrschafts-jaeger-pve.html">Tierherrschafts-Jäger</a>, den <a href="talent-gebrechen-hexenmeister-pve.html">Gebrechen-Hexenmeister</a>, den <a href="talent-vergeltungs-paladin-pve.html">Vergeltungs-Paladin</a> und den <a href="talent-elementar-schamane-pve.html">Elementar-Schamanen</a>. Alle Änderungen von Blizzard stehen bei den <a href="hotfixes.html">Hotfixes</a>.</p>
 </div></div></main>
 <!--fqad-bot--><div class="fq-ad" style="text-align:center;margin:24px auto 8px;max-width:100%;overflow:hidden"><div style="font-size:11px;opacity:.55;letter-spacing:.05em">Anzeige</div><script>window.atOptions={'key':'fdb0822ceacdd1b6a3c3b27e57cb81b8','format':'iframe','height':250,'width':300,'params':{}};</script><script data-cfasync="false" src="https://bauval.org/22/fdb0822ceacdd1b6a3c3b27e57cb81b8"></script><div style="max-width:860px;margin:16px auto 0"><script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/27fdf1bf803447879bbca22ac7bde261"></script><div id="container-27fdf1bf803447879bbca22ac7bde261"></div></div></div><!--/fqad-bot--><style>.fq-txt{margin-top:8px}.fq-txt .in{max-width:860px}.fq-txt p,.fq-txt li{color:var(--fg);line-height:1.65;font-size:16px;margin:0 0 10px}.fq-txt h3{font-family:var(--disp);color:var(--gold);font-size:18px;letter-spacing:.04em;margin:26px 0 10px}.fq-txt a{color:var(--gold)}.fq-txt ul{padding-left:20px;margin:0 0 12px}</style>
 <div class="tip" id="tip" role="tooltip" style="display: none;"></div>
@@ -349,7 +354,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;backgrou
 <div class="sim-ws"><input class="sim-such" id="sim-wsuche" type="search" placeholder="Name oder Wert suchen, z. B. Krit" aria-label="Gegenstand suchen"><small id="sim-wzahl"></small></div>
 <div class="sim-wliste" id="sim-wliste"></div>
 </dialog>
-<script src="sim/sim-data.js?v=8adde720"></script><script src="sim/sim-kern.js?v=1"></script><script src="sim/sim.js?v=1"></script>
+<script src="sim/sim-data.js?v=8adde720-3"></script><script src="sim/sim-kern.js?v=3"></script><script src="sim/sim.js?v=3"></script>
 
 <footer><div class="wrap"><div>Inoffizielle Fan-Seite. Nicht von Blizzard Entertainment hergestellt, gesponsert oder lizenziert. World of Warcraft ist eine Marke von Blizzard Entertainment, Inc. Spielsymbole: © Blizzard Entertainment, Inc.</div><div>Anzeige: Links zu Amazon auf dieser Seite sind Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.</div><div><a href="ueber-uns.html">Über Forever Questlog</a> · <a href="impressum.html" data-h="#impressum">Impressum und Datenschutz</a> · <a href="#" id="cookies">Cookie-Einstellungen</a></div></div></footer>
 

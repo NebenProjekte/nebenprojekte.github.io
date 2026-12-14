@@ -17,11 +17,16 @@ function kurz(res) {
   if (res.error) return { err: res.error.message || 'Fehler' };
   const d = res.raidMetrics.dps, n = (d.aggregatorData && d.aggregatorData.n) || res.iterationsDone || 0;
   const p = res.raidMetrics.parties[0].players[0], act = [];
-  for (const a of p.actions || []) {
-    let dmg = 0;
-    for (const t of a.targets || []) dmg += t.damage || 0;
-    if (dmg > 0) act.push({ id: a.id, dmg });
-  }
+  const sammle = (liste, tier) => {
+    for (const a of liste || []) {
+      let dmg = 0;
+      for (const t of a.targets || []) dmg += t.damage || 0;
+      if (dmg > 0) act.push(tier ? { id: a.id, dmg, tier } : { id: a.id, dmg });
+    }
+  };
+  sammle(p.actions, '');
+  // Begleiter und Daemonen zaehlen zum Schaden des Spielers; ihr Schaden wird unter ihrem Namen gefuehrt.
+  for (const t of p.pets || []) sammle(t.actions, t.name || 'Begleiter');
   return { n, sum: d.avg * n, sumSq: (d.aggregatorData && d.aggregatorData.sumSq) || 0, dauer: res.avgIterationDuration || 0, act };
 }
 self.onmessage = async ev => {
