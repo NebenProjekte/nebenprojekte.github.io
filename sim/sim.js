@@ -427,6 +427,12 @@
       // sonst stuende ein Nahkaempfer in Zauberausruestung da.
       const nachherR = K.rot[FQK.rotation(K, st.kl, st, SD.items)]; let mitGear = false;
       if (nachherR.gw && vorherR.gw !== nachherR.gw && K.gear[b.g]) { st.gearSet = b.g; st.gear = K.gear[b.g].g.map(x => x.slice()); $('#sim-gset').value = b.g; zeigeGear(); mitGear = true; }
+      // Schurke: Braucht die Vorlage Dolche (Meucheln, Verstuemmeln) und es sind keine angelegt – oder umgekehrt –,
+      // kommt die Ausruestung der Vorlage mit. Sonst stuende Verstuemmeln mit einem Schwert in der Waffenhand da.
+      if (!mitGear && st.kl === 'rogue' && K.gear[b.g]) {
+        const dolche = g => [14, 15].map(i => { const it = g[i] && SD.items[g[i][0]]; return it && it.w === 2 ? 1 : 0; }).join('');
+        if (dolche(st.gear) !== dolche(K.gear[b.g].g)) { st.gearSet = b.g; st.gear = K.gear[b.g].g.map(x => x.slice()); $('#sim-gset').value = b.g; zeigeGear(); mitGear = true; }
+      }
       zeigeTalente(); rechne((mitGear ? 'Talente und Ausrüstung: ' : 'Talente: ') + b.n);
     });
     $('#sim-optk').addEventListener('change', ev => { const sel = ev.target; if (!sel.dataset.opt) return; st.opt[sel.dataset.opt] = sel.value; rechne(sel.parentNode.firstChild.textContent + ': ' + sel.options[sel.selectedIndex].textContent); });
