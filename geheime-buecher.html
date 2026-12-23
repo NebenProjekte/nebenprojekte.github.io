@@ -193,15 +193,15 @@ function talent(s){ const sib = D.specs.filter(x => x.klasse === s.klasse);
   + '<section class="sec"><div class="sh"><h2>Talentreihenfolge</h2><span>Welcher Punkt auf welcher Stufe</span></div><div class="ord" id="ord">' + s.steps.map((x, i) => { const t = s.trees[x.tr], tal = t.talente[x.ti];
       return '<div class="orow" data-i="' + i + '" style="--t:' + t.f + '"><span class="lv">STUFE ' + x.von + (x.bis > x.von ? '–' + x.bis : '') + '</span><span class="mi">' + tico(tal) + '</span><span class="nm">' + esc(tal.n) + '<small>' + esc(t.name.toUpperCase()) + ' · SCHRITT ' + (i + 1) + '</small></span><span class="pk">+' + x.pk + '</span><span class="tx">' + esc(x.t) + '</span></div>'; }).join('') + '</div></section>' + band(); }
 function paint(){ const s = cur; if (!s) return; const st = stand(s, level); let sum = 0;
-  document.querySelectorAll('.tl').forEach(b => { const ti = +b.dataset.t, xi = +b.dataset.x, max = s.trees[ti].talente[xi].max, p = st.p[ti][xi];
+  document.querySelectorAll('#leveln .tl').forEach(b => { const ti = +b.dataset.t, xi = +b.dataset.x, max = s.trees[ti].talente[xi].max, p = st.p[ti][xi];
     b.className = 'tl ' + (p === 0 ? 'off' : p >= max ? 'max' : 'part'); b.querySelector('.rk').textContent = p + '/' + max; b.querySelector('.nr').textContent = st.o[ti][xi] || ''; });
   s.trees.forEach((t, ti) => { const n = st.p[ti].reduce((a, b) => a + b, 0); sum += n; document.getElementById('tp' + ti).textContent = n; document.getElementById('tf' + ti).textContent = n; });
-  if (st.last >= 0) { const x = s.steps[st.last]; const el = document.querySelector('.tl[data-t="' + x.tr + '"][data-x="' + x.ti + '"]'); if (timer && el) el.classList.add('cur'); }
+  if (st.last >= 0) { const x = s.steps[st.last]; const el = document.querySelector('#leveln .tl[data-t="' + x.tr + '"][data-x="' + x.ti + '"]'); if (timer && el) el.classList.add('cur'); }
   document.getElementById('ptb').textContent = sum; document.getElementById('lvo').textContent = level; document.getElementById('lvr').value = level;
   document.querySelectorAll('.orow').forEach(r => { const x = s.steps[+r.dataset.i]; r.className = 'orow ' + (x.bis <= level ? 'done' : x.von <= level ? 'now' : 'later'); }); }
 function setLevel(l){ level = Math.max(10, Math.min(60, l)); paint(); }
 function stopPlay(){ clearInterval(timer); timer = null; const b = document.getElementById('play'); if (b) b.textContent = '▶ Von 10 bis 60 abspielen'; }
-function tipShow(b){ if (egMode) { tipAt(b, tipEg(b)); return; } const s = cur, ti = +b.dataset.t, xi = +b.dataset.x, t = s.trees[ti], x = t.talente[xi], st = stand(s, level), p = st.p[ti][xi];
+function tipShow(b){ const pn = b.closest('.fqp'); if (pn) egMode = pn.dataset.md === 'lvl' ? null : (EGM[pn.dataset.md] || null); if (egMode) { tipAt(b, tipEg(b)); return; } const s = cur, ti = +b.dataset.t, xi = +b.dataset.x, t = s.trees[ti], x = t.talente[xi], st = stand(s, level), p = st.p[ti][xi];
   const steps = s.steps.map((y, i) => [y, i]).filter(([y]) => y.tr === ti && y.ti === xi);
   const tip = document.getElementById('tip');
   tip.innerHTML = '<b>' + esc(x.n) + (x.neu ? ' <span style="color:var(--lila);font-size:11px;letter-spacing:.08em">NEU</span>' : '') + '</b><span class="r' + (p >= x.max ? ' max' : '') + '">Rang ' + p + '/' + x.max + ' auf Stufe ' + level + '</span>' + (steps.length ? steps.map(([y, i]) => '<p>' + esc(y.t) + '</p><div class="s">Schritt ' + (i + 1) + ' · Stufe ' + y.von + (y.bis > y.von ? '–' + y.bis : '') + ' · +' + y.pk + '</div>').join('') : '<p>In diesem Weg bleibt das Feld leer.</p>');
@@ -254,8 +254,23 @@ function impressum(){ const h = (t) => '<h2 style="font-size:20px;margin:22px 0 
 let egMode = null;
 const QC = {2:'#1eff00',3:'#3a9bff',4:'#b55cff',5:'#ff8000'};
 function modeTabs(s, m){ if (typeof EG === 'undefined' || !EG[s.id]) return '';
-  const t = [['lvl', '', 'Leveln', '1–60'], ['pve', '/pve', 'PvE', 'Stufe 60'], ['pvp', '/pvp', 'PvP', 'Stufe 60']];
-  return '<nav class="mtabs" aria-label="Ansicht wählen">' + t.map(x => '<a href="#' + s.id + x[1] + '"' + (x[0] === m ? ' aria-current="page"' : '') + '><b>' + x[2] + '</b><small>' + x[3] + '</small></a>').join('') + '</nav>'; }
+  const t = [['lvl', 'leveln', 'Leveln', '1–60'], ['pve', 'pve', 'PvE', 'Stufe 60'], ['pvp', 'pvp', 'PvP', 'Stufe 60']];
+  return '<nav class="mtabs" aria-label="Abschnitt wählen">' + t.map(x => '<a href="#' + x[1] + '" data-tab="' + x[1] + '"' + (x[0] === m ? ' aria-current="page"' : '') + '><b>' + x[2] + '</b><small>' + x[3] + '</small></a>').join('') + '</nav>'; }
+let EGM = {};
+function fqh(id, title, sub){ return '<div class="fqh"><h2>' + title + '</h2><span>' + sub + '</span></div>'; }
+// Eine Seite je Skillung: Leveln, PvE und PvP untereinander
+function combo(s){ const sib = D.specs.filter(x => x.klasse === s.klasse), E = (typeof EG !== 'undefined') && EG[s.id], bd = band();
+  const head = '<div class="thead"><div><div class="kick" style="color:' + KF[s.klasse] + '">' + esc(s.klasse) + ' · ' + esc(s.rolle) + '</div><h1>' + esc(s.titel) + ' in WoW Forever: Talentweg <span style="white-space:nowrap">1–60</span>' + (E ? ', PvE und PvP' : '') + '</h1></div><div class="akt">' + ic('star', ' width="22" height="22" stroke="#e8c170"') + '<div><b>Stand der Angaben</b><span>' + esc(s.stand) + '</span></div></div></div>'
+  + '<div class="spec" role="group" aria-label="Talentweg wählen">' + sib.map(x => '<a href="#' + x.id + '" aria-current="' + (x.id === s.id) + '">' + esc(x.titel) + ' <span style="opacity:.7;font-weight:500">' + x.split.join('/') + '</span></a>').join('') + '</div>';
+  let lv = talent(s); lv = lv.slice(lv.indexOf('<div class="calc">')); if (lv.endsWith(bd)) lv = lv.slice(0, -bd.length);
+  let out = head + (E ? modeTabs(s, 'lvl') : '') + '<div class="fqp" id="leveln" data-md="lvl">' + fqh('leveln', 'Leveln: Talentweg von Stufe 10 bis 60', s.split.join(' / ') + ' · jeder Punkt Stufe für Stufe') + lv + '</div>';
+  EGM = {};
+  if (E) ['pve', 'pvp'].forEach(m => { let h = egPage(s, m); h = h.slice(egHead(s, m).length); if (h.endsWith(bd)) h = h.slice(0, -bd.length);
+    if (m === 'pve') { const q = h.lastIndexOf('<section class="sec"><div class="sh"><h2>Quellen</h2>'); if (q > 0) h = h.slice(0, q); }
+    EGM[m] = egMode;
+    out += '<div class="fqp" id="' + m + '" data-md="' + m + '">' + fqh(m, (m === 'pve' ? 'PvE auf Stufe 60' : 'PvP auf Stufe 60') + ': Talente, Ausrüstung und Verzauberungen', esc(E[m].kurz)) + h + '</div>'; });
+  egMode = null; return out + bd; }
+function tabOn(a){ document.querySelectorAll('.mtabs a').forEach(x => { if (x.dataset.tab === a) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); }); }
 function egHead(s, m){ const sib = D.specs.filter(x => x.klasse === s.klasse), e = EG[s.id];
   return '<div class="thead"><div><div class="kick" style="color:' + KF[s.klasse] + '">' + esc(s.klasse) + ' · ' + esc(e[m].kurz) + '</div><h1>' + esc(s.titel) + ' ' + (m === 'pve' ? 'PvE' : 'PvP') + ' in WoW Forever</h1></div><div class="akt">' + ic('star', ' width="22" height="22" stroke="#e8c170"') + '<div><b>Stand der Angaben</b><span>' + esc(e[m].stand || e.stand) + '</span></div></div></div>'
   + '<div class="spec" role="group" aria-label="Talentweg wählen">' + sib.map(x => '<a href="#' + x.id + (EG[x.id] ? '/' + m : '') + '" aria-current="' + (x.id === s.id) + '">' + esc(x.titel) + '</a>').join('') + '</div>' + modeTabs(s, m); }
@@ -290,14 +305,17 @@ function tipAt(el, h){ const tip = document.getElementById('tip'); tip.innerHTML
   if (y0 + hh > innerHeight - 8) y0 = Math.max(8, r.top - hh - 10); tip.style.left = x0 + 'px'; tip.style.top = y0 + 'px'; }
 
 // Echte Unterseiten statt #-Adressen (für Suchmaschinen); alte #-Links funktionieren weiter
-function toUrl(h){ if (!h || h[0] !== '#' || h === '#' || h.indexOf('#sec-') === 0) return h; const r = h.slice(1);
-  if (/^talent-/.test(r)) return r.replace('/', '-') + '.html';
+function toUrl(h){ if (!h || h[0] !== '#' || h === '#' || h.indexOf('#sec-') === 0 || h === '#pve' || h === '#pvp' || h === '#leveln') return h; const r = h.slice(1);
+  if (/^talent-/.test(r)) { const q = r.split('/'); return q[0] + '.html' + (q[1] ? '#' + q[1] : ''); }
   return { start: './', buecher: 'geheime-buecher.html', impressum: 'impressum.html' }[r] || './' + h; }
 function relink(){ document.querySelectorAll('a[href^="#"]').forEach(a => { const o = a.getAttribute('href'), n = toUrl(o); if (n !== o) { a.dataset.h = o; a.setAttribute('href', n); } }); }
-function show(){ stopPlay(); tipHide(); const h0 = location.hash ? location.hash.slice(1) : (document.documentElement.dataset.route || 'start'), h = h0.split('/')[0], md = h0.split('/')[1]; const app = document.getElementById('app'); const s = D.specs.find(x => x.id === h); egMode = null;
-  if (s && typeof EG !== 'undefined' && EG[s.id] && (md === 'pve' || md === 'pvp')) { cur = null; app.innerHTML = egPage(s, md); clsBar(s.klasse); window.scrollTo(0, 0); }
-  else if (s) { cur = s; level = 60; app.innerHTML = talent(s); clsBar(s.klasse); paint(); window.scrollTo(0, 0); }
-  else { cur = null; clsBar(''); if (h === 'impressum') { app.innerHTML = impressum(); window.scrollTo(0, 0); }
+function show(){ stopPlay(); tipHide(); let h0 = location.hash ? location.hash.slice(1) : (document.documentElement.dataset.route || 'start'), anker = '';
+  if (h0 === 'pve' || h0 === 'pvp' || h0 === 'leveln') { anker = h0; h0 = (document.documentElement.dataset.route || 'start').split('/')[0]; }
+  const h = h0.split('/')[0], md = h0.split('/')[1]; if (!anker && (md === 'pve' || md === 'pvp')) anker = md;
+  const app = document.getElementById('app'); const s = D.specs.find(x => x.id === h); egMode = null;
+  if (s) { if (app.dataset.spec !== s.id) { cur = s; level = 60; app.innerHTML = combo(s); app.dataset.spec = s.id; clsBar(s.klasse); paint(); }
+    const el = anker && document.getElementById(anker); if (el) el.scrollIntoView(); else window.scrollTo(0, 0); tabOn(anker || 'leveln'); }
+  else { cur = null; app.dataset.spec = ''; clsBar(''); if (h === 'impressum') { app.innerHTML = impressum(); window.scrollTo(0, 0); }
     else if (h === 'buecher') { app.innerHTML = buecherPage(); progress(); window.scrollTo(0, 0); }
     else { app.innerHTML = start(); const map = {talente:'sec-talente', setup:'sec-setup', handbuch:'sec-buch'}; const el = map[h] && document.getElementById(map[h]); if (el) el.scrollIntoView(); else window.scrollTo(0, 0); } }
   document.querySelectorAll('.nav a').forEach(a => { const g = a.dataset.h || a.getAttribute('href'); const on = g === '#' + h || (s && g === '#talente') || (!s && h === 'start' && g === '#start'); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); relink(); }
