@@ -66,7 +66,7 @@
     if (kl === 'druid') return p[0] > p[1] ? 'bal' : 'cat';                       // Baer nur ueber Vorlage oder Auswahl
     if (kl === 'rogue') {
       const w = items[st.gear[14][0]];                                            // Meucheln braucht einen Dolch; Verstuemmeln und Blutsturz gehen vor
-      return (w && w.w === 2 && !(st.pts[K.mutT[0]][K.mutT[1]] > 0) && !(st.pts[K.hemT[0]][K.hemT[1]] > 0)) ? 'bs' : 'std';
+      return (w && w.w === 2 && !(st.pts[K.mutT[0]][K.mutT[1]] > 0) && !(st.pts[K.hemT[0]][K.hemT[1]] > 0)) ? 'bs' : (K.sndT && st.pts[K.sndT[0]][K.sndT[1]] === 3 && K.rot.snd) ? 'snd' : 'std';   // Verb. Zerhaeckseln 3/3 = mit Zerhaeckseln
     }
     if (kl === 'warrior' && p[2] > p[0] && p[2] > p[1]) return 'prot';
     if (kl === 'shaman') return p[1] > p[0] ? 'enh' : 'ele';                      // mehr Punkte in Verstaerkung als in Elementar

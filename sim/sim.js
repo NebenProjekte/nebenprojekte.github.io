@@ -426,7 +426,8 @@
       // Wechselt die Vorlage zwischen Zaubern und Nahkampf (Schamane), kommt die passende Ausruestung gleich mit –
       // sonst stuende ein Nahkaempfer in Zauberausruestung da.
       const nachherR = K.rot[FQK.rotation(K, st.kl, st, SD.items)]; let mitGear = false;
-      if (nachherR.gw && vorherR.gw !== nachherR.gw && K.gear[b.g]) { st.gearSet = b.g; st.gear = K.gear[b.g].g.map(x => x.slice()); $('#sim-gset').value = b.g; zeigeGear(); mitGear = true; }
+      // Unveraenderte Vorlagen-Ausruestung passt sich der Skillung an; eine eigene Auswahl bleibt liegen.
+      if (K.gear[b.g] && st.gearSet !== b.g && (st.gearSet || (nachherR.gw && vorherR.gw !== nachherR.gw))) { st.gearSet = b.g; st.gear = K.gear[b.g].g.map(x => x.slice()); $('#sim-gset').value = b.g; zeigeGear(); mitGear = true; }
       // Schurke: Braucht die Vorlage Dolche (Meucheln, Verstuemmeln) und es sind keine angelegt – oder umgekehrt –,
       // kommt die Ausruestung der Vorlage mit. Sonst stuende Verstuemmeln mit einem Schwert in der Waffenhand da.
       if (!mitGear && st.kl === 'rogue' && K.gear[b.g]) {
